@@ -1,23 +1,32 @@
 # mailer-mcp
 
-Servidor MCP para envio de e-mail usando SMTP e o protocolo Model Context Protocol.
+Um servidor MCP para envio de e-mail via SMTP, construído com Node.js, Nodemailer e o Model Context Protocol.
 
-## O que este projeto faz
+## Visão geral
 
-Este projeto expõe uma ferramenta MCP chamada `send_email` que envia mensagens de e-mail utilizando o Nodemailer e configurações SMTP fornecidas por variáveis de ambiente.
+Este projeto expõe uma ferramenta MCP chamada `send_email` que permite a um cliente enviar e-mails usando SMTP. O servidor também registra um recurso de metadados `mailer://info` e um prompt `send_email_prompt` para facilitar a integração com clientes MCP.
+
+## Funcionalidades principais
+
+- Envia e-mails por SMTP usando `nodemailer`
+- Conecta o servidor MCP via `stdio`
+- Registra a ferramenta MCP `send_email`
+- Fornece um prompt `send_email_prompt` para acionar o envio
+- Expõe informações do servidor em `mailer://info`
 
 ## Estrutura do projeto
 
-- `src/index.ts` - ponto de entrada que conecta o servidor MCP ao transporte stdio.
-- `src/mcp.ts` - registro da ferramenta `send_email`, recurso `mailer://info` e prompt `send_email_prompt`.
-- `src/service.ts` - cria o transportador SMTP e envia o e-mail.
-- `tests/helpers.ts` - utilitário para criar um cliente de teste MCP.
-- `.vscode/mcp.json` - configuração local do servidor MCP e variáveis de ambiente SMTP.
+- `src/index.ts` - ponto de entrada que inicia o servidor MCP e conecta ao transporte stdio.
+- `src/mcp.ts` - registra a ferramenta `send_email`, o recurso `mailer://info` e o prompt `send_email_prompt`.
+- `src/email-service.ts` - implementa o serviço de envio de e-mail usando SMTP.
+- `tests/helpers.ts` - utilitários de teste.
+- `mcp.exemple.json` - exemplo de configuração de servidor MCP com variáveis SMTP.
+- `mcp.json` - configuração local do servidor MCP.
 
 ## Requisitos
 
 - Node.js v24 ou superior
-- Dependências instaladas com `npm install`
+- `npm`
 
 ## Instalação
 
@@ -27,7 +36,7 @@ npm install
 
 ## Configuração SMTP
 
-O servidor usa as variáveis de ambiente abaixo para criar o transportador SMTP:
+O servidor usa as seguintes variáveis de ambiente para configurar o transportador SMTP:
 
 - `SMTP_HOST`
 - `SMTP_PORT`
@@ -35,74 +44,72 @@ O servidor usa as variáveis de ambiente abaixo para criar o transportador SMTP:
 - `SMTP_USER`
 - `SMTP_PASS`
 
-No projeto atual, essas variáveis estão configuradas em `.vscode/mcp.json` para uso local, mas você também pode defini-las no seu ambiente de execução.
-
-### Exemplo de `.vscode/mcp.json`
+### Exemplo de configuração
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "mailer-mcp": {
       "command": "node",
-      "args": [
-        "--experimental-strip-types",
-        "src/index.ts"
-      ],
+      "args": ["src/index.ts"],
       "env": {
-        "SMTP_HOST": "smtp.exemplo.com",
-        "SMTP_PORT": "465",
-        "SMTP_SECURE": "true",
-        "SMTP_USER": "usuario@exemplo.com",
-        "SMTP_PASS": "senha"
+        "SMTP_HOST": "smtp.example.com",
+        "SMTP_SECURE": "false",
+        "SMTP_PORT": "587",
+        "SMTP_USER": "your_username",
+        "SMTP_PASS": "your_password"
       }
     }
   }
 }
 ```
 
-> Atenção: nunca comite credenciais reais em repositórios públicos.
+> Importante: não armazene credenciais reais em repositórios públicos.
 
 ## Uso
 
-### Iniciar o servidor MCP
+### Iniciar o servidor
 
 ```bash
 npm start
 ```
 
-O servidor escuta via stdio e deve ser usado por um cliente MCP ou pela integração do VS Code Copilot Chat.
+O servidor aguarda conexões MCP via stdio e deve ser usado por um cliente MCP compatível.
 
-### Enviar um e-mail
+### Como funciona o envio de e-mail
 
-A ferramenta registrada é `send_email` e recebe os seguintes campos:
+A ferramenta `send_email` aceita os seguintes parâmetros:
 
-- `from` - endereço do remetente
-- `to` - endereço do destinatário
+- `to` - destinatário do e-mail
 - `subject` - assunto do e-mail
-- `text` - corpo do e-mail em texto simples
+- `text` - corpo em texto simples
+- `html` - corpo em HTML (opcional)
 
-#### Exemplo de payload
+O campo `from` é preenchido automaticamente usando `SMTP_USER`.
+
+#### Exemplo de chamada
 
 ```json
 {
-  "from": "contato@exemplo.com",
   "to": "destinatario@exemplo.com",
-  "subject": "Assunto do e-mail",
-  "text": "Corpo do e-mail"
+  "subject": "Olá",
+  "text": "Este é um e-mail enviado pelo mailer-mcp."
 }
 ```
 
-### Prompt para envio de e-mail
+## Prompt registrado
 
-Também existe o prompt `send_email_prompt` para gerar mensagens que acionam a ferramenta `send_email`.
+O prompt `send_email_prompt` gera a mensagem necessária para acionar a ferramenta `send_email` usando os mesmos parâmetros de entrada.
 
 ## Testes
+
+Executar testes unitários:
 
 ```bash
 npm test
 ```
 
-### Testes em modo observação
+Executar testes em modo observação:
 
 ```bash
 npm run test:dev
@@ -111,13 +118,13 @@ npm run test:dev
 ## Scripts disponíveis
 
 - `npm start` - inicia o servidor MCP
-- `npm run dev` - inicia com `--watch` e `--inspect`
-- `npm test` - executa os testes
-- `npm run test:dev` - executa os testes em watch mode
-- `npm run mcp:inspect` - abre o inspector MCP (se a ferramenta estiver instalada)
+- `npm run dev` - inicia em modo desenvolvimento com watch e inspect
+- `npm test` - executa testes
+- `npm run test:dev` - executa testes em watch mode
+- `npm run mcp:inspect` - executa o inspetor MCP (requere `@modelcontextprotocol/inspector`)
 
-## Observações importantes
+## Notas
 
-- O envio de e-mail acontece em texto simples (`text`).
-- Se precisar de HTML, estenda `sendEmail` e `mailOptions` em `src/service.ts`.
-- As credenciais SMTP devem ser mantidas seguras e não compartilhadas publicamente.
+- O servidor envia e-mails em texto simples por padrão.
+- O suporte a HTML já está preparado no `send_email` e pode ser usado ao enviar o argumento `html`.
+- Verifique as variáveis de ambiente SMTP antes de iniciar o servidor.
