@@ -1,0 +1,18 @@
+{
+    "mcpServers": {
+        "mailer-mcp": {
+            "command": "node",
+            "args": [
+                "--experimental-strip-types",
+                "src/index.ts"
+            ],
+            "env": {
+                "SMTP_HOST": "smtp.example.com",
+                "SMTP_SECURE": "false",
+                "SMTP_PORT": "587",
+                "SMTP_USER": "your_username",
+                "SMTP_PASS": "your_password"
+            }
+        }
+    }
+}
